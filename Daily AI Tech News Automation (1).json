@@ -1,0 +1,125 @@
+{
+  "name": "Daily AI Tech News Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ff5ff950-eb74-42ba-aba8-d57c227b928f",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst articles = $input.all().map(item => item.json);\n\n// Remove duplicate articles using their URL\nconst unique = [\n  ...new Map(\n    articles\n      .filter(a => a.link && a.title)\n      .map(a => [a.link, a])\n  ).values()\n];\n\n// Sort newest first\nunique.sort((a, b) => {\n  return new Date(b.isoDate || b.pubDate || 0) -\n         new Date(a.isoDate || a.pubDate || 0);\n});\n\n// Select up to 3 articles\nconst top3 = unique.slice(0, 3);\n\n// Format email content\nconst escapeHtml = value => String(value || \"\")\n  .replace(/&/g, \"&amp;\")\n  .replace(/</g, \"&lt;\")\n  .replace(/>/g, \"&gt;\")\n  .replace(/\"/g, \"&quot;\");\n\nconst headlineList = top3.length\n  ? top3.map((article, index) => {\n      const description =\n        article.contentSnippet ||\n        article.description ||\n        \"No description available.\";\n\n      return `\n        <h3>${index + 1}. ${escapeHtml(article.title)}</h3>\n        <p>${escapeHtml(description)}</p>\n        <a href=\"${escapeHtml(article.link)}\">Read full article</a>\n        <hr/>\n      `;\n    }).join(\"\")\n  : \"<p>No new articles were available today.</p>\";\n\nreturn [{\n  json: {\n    subject: \"Your Daily Top Tech News\",\n    articleCount: top3.length,\n    emailHtml: `\n      <h2>Good Morning! ☀️</h2>\n      <h3>Your Daily Tech News</h3>\n      <p>Here are today's ${top3.length} latest headlines.</p>\n      ${headlineList}\n      <p>Have a productive day!</p>\n    `\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d55ea40f-eaf5-4c4e-ae47-849cb7d2c0bc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "praneshhwork@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "57ebeb3c-c6ba-4128-aa39-529dfb79ac93",
+      "name": "Send a message",
+      "webhookId": "01e05a2c-7e50-4c4a-9f15-c5b238dc9f41",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2NNXWbI2rSm5cvIn",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5254458e-8800-4421-b20c-a37cee240bd7",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "10d75124-8dba-4b56-9eff-90f7c198b0a7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e605f19d96f2b29841820c358776327485a317a6b047d3223ac32ef37f11ea7d"
+  },
+  "nodeGroups": [],
+  "id": "r3HGezF34kT9VWQM",
+  "tags": []
+}
